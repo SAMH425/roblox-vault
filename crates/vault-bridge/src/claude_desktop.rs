@@ -49,6 +49,14 @@ pub fn candidate_paths() -> Vec<PathBuf> {
         out.push(Path::new(&a).join("Claude").join(CONFIG_FILE));
     }
     if let Some(l) = std::env::var_os("LOCALAPPDATA") {
+        // versión actual de la tienda: %LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json
+        if let Ok(rd) = std::fs::read_dir(Path::new(&l).join("Claude-Data")) {
+            for entry in rd.flatten() {
+                if entry.path().is_dir() && entry.file_name().to_string_lossy().to_lowercase().starts_with("claude") {
+                    out.insert(0, entry.path().join(CONFIG_FILE));
+                }
+            }
+        }
         if let Ok(rd) = std::fs::read_dir(Path::new(&l).join("Packages")) {
             for entry in rd.flatten() {
                 let name = entry.file_name().to_string_lossy().to_lowercase();
