@@ -121,3 +121,9 @@ Fase 7: pulido + instalador.
 
 ## Limitaciones conocidas
 - La app se compiló y probó en Linux; falta la primera ejecución en Windows.
+
+## Mejora — Conectar con la app de Claude ✅
+- Settings → "Conectar con la app de Claude": escribe `roblox-vault` en `claude_desktop_config.json` sin tocar
+  otros servidores, con copia de seguridad; muestra si ya está conectada. Antes solo había comando para Claude Code,
+  por eso las sesiones de la app de Claude no veían la bóveda.
+- `crates/vault-bridge/src/claude_desktop.rs` + 7 pruebas (crear, conservar, actualizar, JSON roto no se toca, copia, destinos).

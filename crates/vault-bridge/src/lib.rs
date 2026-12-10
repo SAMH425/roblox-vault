@@ -9,6 +9,7 @@ use std::sync::Mutex;
 use vault_core::{roblox, Asset, Vault};
 
 pub mod templates;
+pub mod claude_desktop;
 
 pub const DEFAULT_PORT: u16 = 47515;
 pub const PLUGIN_SOURCE: &str = include_str!("../../../plugin/RobloxVault.plugin.luau");

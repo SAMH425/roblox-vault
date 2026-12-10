@@ -1,6 +1,13 @@
 # Servidor MCP
 
-Binario `vault-mcp.exe`, instalado junto a la app. Conexión (Settings → Conectar Claude Code):
+Binario `vault-mcp.exe`, instalado junto a la app.
+
+**App de Claude (escritorio, y sesiones de Claude conectadas a este PC):** Settings → "Conectar con la app de Claude".
+Añade la entrada `roblox-vault` a `claude_desktop_config.json` (instalación normal en `%APPDATA%\Claude` y versión
+de la Microsoft Store), conserva los demás servidores y guarda copia `*.bak-roblox-vault`. Si el archivo no es JSON
+válido no lo toca. Después hay que cerrar la app de Claude del todo y abrirla.
+
+**Claude Code (terminal):** Settings → Conectar Claude (MCP):
 ```
 claude mcp add roblox-vault -s user -e ROBLOX_VAULT_HOME="<bóveda>" -- "<ruta>\vault-mcp.exe"
 ```

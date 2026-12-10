@@ -69,6 +69,17 @@ export function Settings({ updater }: { updater: ReturnType<typeof useUpdater> }
   const [bridge, setBridge] = useState<Awaited<ReturnType<typeof api.bridgeInfo>> | null>(null)
   const [confirmPlugin, setConfirmPlugin] = useState(false)
   const [mcp, setMcp] = useState<Awaited<ReturnType<typeof api.mcpInfo>> | null>(null)
+  const [desk, setDesk] = useState<Awaited<ReturnType<typeof api.claudeDesktopStatus>> | null>(null)
+  const [connecting, setConnecting] = useState(false)
+  const connectDesktop = async () => {
+    setConnecting(true)
+    try {
+      const r = await api.connectClaudeDesktop()
+      push('ok', `Listo (${r.written.length} archivo${r.written.length === 1 ? '' : 's'}). Cierra la app de Claude del todo y ábrela otra vez.`)
+      setDesk(await api.claudeDesktopStatus())
+    } catch (e) { toastError(e) } finally { setConnecting(false) }
+  }
+  useEffect(() => { api.claudeDesktopStatus().then(setDesk).catch(() => {}) }, [])
   useEffect(() => { api.vaultPath().then(setPath).catch(toastError); api.mcpInfo().then(setMcp).catch(() => {}); api.bridgeInfo().then(setBridge).catch(() => {}); api.getSetting('auto_capture_tested').then((v) => setAuto(v !== 'false')).catch(() => {}) }, [])
   async function toggleAuto() { try { await api.setSetting('auto_capture_tested', String(!auto)); setAuto(!auto) } catch (e) { toastError(e) } }
 
@@ -106,13 +117,19 @@ export function Settings({ updater }: { updater: ReturnType<typeof useUpdater> }
         </>}
       </div>
       <div className="card mb-4 p-5">
-        <h3 className="flex items-center gap-2 font-medium text-white"><PlugZap size={16} className="text-accent" />Conectar Claude Code (MCP)</h3>
+        <h3 className="flex items-center gap-2 font-medium text-white"><PlugZap size={16} className="text-accent" />Conectar Claude (MCP)</h3>
         {!mcp ? <div className="skeleton mt-3 h-10" /> : !mcp.exists
           ? <p className="mt-2 text-sm text-amber-300">El servidor MCP no está junto a la app (modo desarrollo). Se instala con la versión descargada de GitHub.</p>
           : <>
             <p className="mt-1 text-sm text-zinc-400">Pega esto una vez en una terminal (PowerShell). Claude Code podrá buscar, recuperar y registrar recursos en esta bóveda.</p>
             <div className="mt-3 flex items-start gap-2"><pre className="flex-1 overflow-x-auto rounded-xl bg-bg/80 p-3 font-mono text-xs text-accent">{mcp.claude_code}</pre>
               <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(mcp.claude_code).then(() => push('ok', 'Comando copiado'))}><Copy size={14} /></button></div>
+            <div className="mt-4 rounded-xl bg-panel/60 p-3">
+              <p className="text-sm text-zinc-300">App de Claude (escritorio y sesiones conectadas a este PC):{' '}
+                {desk?.connected ? <span className="text-ok">conectada</span> : <span className="text-amber-300">sin conectar</span>}</p>
+              <p className="mt-1 text-xs text-zinc-500">Añade ROBLOX VAULT a la configuración de la app de Claude sin tocar tus otros servidores (guarda copia). Después cierra la app de Claude del todo y ábrela.</p>
+              <button className="btn-primary mt-2" disabled={connecting} onClick={connectDesktop}><PlugZap size={14} />{connecting ? 'Conectando…' : desk?.connected ? 'Volver a conectar' : 'Conectar con la app de Claude'}</button>
+            </div>
             <details className="mt-2 text-xs text-zinc-500"><summary className="cursor-pointer">Claude Desktop (claude_desktop_config.json)</summary>
               <pre className="mt-2 overflow-x-auto rounded-xl bg-bg/80 p-3 font-mono">{JSON.stringify(mcp.claude_desktop, null, 2)}</pre></details>
           </>}
