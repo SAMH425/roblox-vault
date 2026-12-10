@@ -71,6 +71,9 @@ export function Settings({ updater }: { updater: ReturnType<typeof useUpdater> }
   const [mcp, setMcp] = useState<Awaited<ReturnType<typeof api.mcpInfo>> | null>(null)
   const [desk, setDesk] = useState<Awaited<ReturnType<typeof api.claudeDesktopStatus>> | null>(null)
   const [connecting, setConnecting] = useState(false)
+  const [autoStart, setAutoStart] = useState<boolean | null>(null)
+  useEffect(() => { api.autostartStatus().then(setAutoStart).catch(() => {}) }, [])
+  async function toggleAutoStart() { try { setAutoStart(await api.setAutostart(!autoStart)) } catch (e) { toastError(e) } }
   const connectDesktop = async () => {
     setConnecting(true)
     try {
@@ -129,6 +132,13 @@ export function Settings({ updater }: { updater: ReturnType<typeof useUpdater> }
                 {desk?.connected ? <span className="text-ok">conectada</span> : <span className="text-amber-300">sin conectar</span>}</p>
               <p className="mt-1 text-xs text-zinc-500">Añade ROBLOX VAULT a la configuración de la app de Claude sin tocar tus otros servidores (guarda copia). Después cierra la app de Claude del todo y ábrela.</p>
               <button className="btn-primary mt-2" disabled={connecting} onClick={connectDesktop}><PlugZap size={14} />{connecting ? 'Conectando…' : desk?.connected ? 'Volver a conectar' : 'Conectar con la app de Claude'}</button>
+            </div>
+            <div className="mt-3 rounded-xl bg-panel/60 p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-300">
+                <input type="checkbox" checked={!!autoStart} disabled={autoStart === null} onChange={toggleAutoStart} />
+                Abrir con Windows y quedarse en segundo plano
+              </label>
+              <p className="mt-1 text-xs text-zinc-500">Cerrar la ventana (X) no la apaga: queda en la bandeja junto al reloj. Para apagarla: clic derecho en el icono → Salir.</p>
             </div>
             <details className="mt-2 text-xs text-zinc-500"><summary className="cursor-pointer">Claude Desktop (claude_desktop_config.json)</summary>
               <pre className="mt-2 overflow-x-auto rounded-xl bg-bg/80 p-3 font-mono">{JSON.stringify(mcp.claude_desktop, null, 2)}</pre></details>

@@ -156,9 +156,27 @@ fn plugin_file() -> Option<PathBuf> { vault_bridge::studio_plugins_dir().map(|d|
 
 #[tauri::command] fn missing_thumbnails(s: tauri::State<AppState>) -> R<Vec<Asset>> { s.0.lock().map_err(e)?.missing_thumbnails(500).map_err(e) }
 
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); }
+}
+
+// Segundo plano: arrancar con Windows (minimizada en la bandeja)
+#[tauri::command] fn autostart_status(app: tauri::AppHandle) -> R<bool> {
+    use tauri_plugin_autostart::ManagerExt; app.autolaunch().is_enabled().map_err(e)
+}
+#[tauri::command] fn set_autostart(app: tauri::AppHandle, on: bool) -> R<bool> {
+    use tauri_plugin_autostart::ManagerExt;
+    let m = app.autolaunch();
+    if on { m.enable().map_err(e)? } else { m.disable().map_err(e)? }
+    m.is_enabled().map_err(e)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // una sola copia: si ya está en la bandeja y la abren otra vez, se muestra la ventana
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -183,10 +201,36 @@ pub fn run() {
                     std::thread::sleep(std::time::Duration::from_secs(20));
                 });
             }
+            // primera vez: activar inicio con Windows (se puede quitar en Settings)
+            if vault.setting("autostart_init")?.is_none() {
+                use tauri_plugin_autostart::ManagerExt;
+                let _ = app.autolaunch().enable();
+                vault.set_setting("autostart_init", "1")?;
+            }
             app.manage(AppState(Mutex::new(vault)));
+            // icono en la bandeja: clic = abrir; menú = Abrir / Salir
+            {
+                use tauri::menu::{Menu, MenuItem};
+                use tauri::tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState};
+                let open = MenuItem::with_id(app, "open", "Abrir ROBLOX VAULT", true, None::<&str>)?;
+                let quit = MenuItem::with_id(app, "quit", "Salir (apaga la bóveda)", true, None::<&str>)?;
+                let menu = Menu::with_items(app, &[&open, &quit])?;
+                let mut tray = TrayIconBuilder::with_id("vault").tooltip("ROBLOX VAULT (activa en segundo plano)").menu(&menu)
+                    .show_menu_on_left_click(false)
+                    .on_menu_event(|app, ev| match ev.id().as_ref() { "open" => show_main(app), "quit" => app.exit(0), _ => {} })
+                    .on_tray_icon_event(|t, ev| if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = ev { show_main(t.app_handle()) });
+                if let Some(icon) = app.default_window_icon() { tray = tray.icon(icon.clone()); }
+                tray.build(app)?;
+            }
+            // arrancó con Windows: quedarse escondida en la bandeja
+            if std::env::args().any(|a| a == "--minimized") {
+                if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); }
+            }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_stats, list_projects, create_project, list_assets, import_files, set_status, restore_asset, verify_integrity, create_backup, recent_activity, vault_path, list_versions, get_text, add_version, update_asset, list_systems, create_system, update_system, set_system_status, add_system_member, remove_system_member, restore_system, read_blob, roblox_scene, save_thumbnail, thumbnail, add_dependency, remove_dependency, dependency_report, asset_history, list_captures, decide_capture, get_setting, set_setting, project_context, update_project, add_project_note, delete_project_note, mcp_info, claude_desktop_status, connect_claude_desktop, bridge_info, install_plugin, search_ranked, import_folder, install_templates, trash_assets, restore_trash, list_trash, empty_trash, get_style, set_style, set_roblox_id, save_version_thumbnail, version_thumbnail, missing_thumbnails])
+        // cerrar la ventana (X) no apaga la bóveda: se queda en la bandeja
+        .on_window_event(|w, ev| if let tauri::WindowEvent::CloseRequested { api, .. } = ev { api.prevent_close(); let _ = w.hide(); })
+        .invoke_handler(tauri::generate_handler![get_stats, list_projects, create_project, list_assets, import_files, set_status, restore_asset, verify_integrity, create_backup, recent_activity, vault_path, list_versions, get_text, add_version, update_asset, list_systems, create_system, update_system, set_system_status, add_system_member, remove_system_member, restore_system, read_blob, roblox_scene, save_thumbnail, thumbnail, add_dependency, remove_dependency, dependency_report, asset_history, list_captures, decide_capture, get_setting, set_setting, project_context, update_project, add_project_note, delete_project_note, mcp_info, claude_desktop_status, connect_claude_desktop, autostart_status, set_autostart, bridge_info, install_plugin, search_ranked, import_folder, install_templates, trash_assets, restore_trash, list_trash, empty_trash, get_style, set_style, set_roblox_id, save_version_thumbnail, version_thumbnail, missing_thumbnails])
         .run(tauri::generate_context!())
         .expect("error al iniciar ROBLOX VAULT");
 }

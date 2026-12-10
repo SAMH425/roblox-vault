@@ -127,3 +127,8 @@ Fase 7: pulido + instalador.
   otros servidores, con copia de seguridad; muestra si ya está conectada. Antes solo había comando para Claude Code,
   por eso las sesiones de la app de Claude no veían la bóveda.
 - `crates/vault-bridge/src/claude_desktop.rs` + 7 pruebas (crear, conservar, actualizar, JSON roto no se toca, copia, destinos).
+
+## Mejora — Segundo plano ✅
+- Icono en la bandeja (clic = abrir; menú Abrir / Salir). Cerrar la ventana (X) solo la esconde: puente con Studio y buzón siguen activos.
+- Arranca con Windows minimizada (`--minimized`, plugin autostart); se activa sola la primera vez y se quita en Settings.
+- Una sola copia (single-instance): abrirla otra vez muestra la ventana existente.
