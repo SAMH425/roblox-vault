@@ -78,7 +78,7 @@ export function Settings({ updater }: { updater: ReturnType<typeof useUpdater> }
     setConnecting(true)
     try {
       const r = await api.connectClaudeDesktop()
-      push('ok', `Listo (${r.written.length} archivo${r.written.length === 1 ? '' : 's'}). Cierra la app de Claude del todo y ábrela otra vez.`)
+      push('ok', `Listo (${r.written.length} archivo${r.written.length === 1 ? '' : 's'}). Ahora abre la app de Claude.`)
       setDesk(await api.claudeDesktopStatus())
     } catch (e) { toastError(e) } finally { setConnecting(false) }
   }
@@ -130,7 +130,7 @@ export function Settings({ updater }: { updater: ReturnType<typeof useUpdater> }
             <div className="mt-4 rounded-xl bg-panel/60 p-3">
               <p className="text-sm text-zinc-300">App de Claude (escritorio y sesiones conectadas a este PC):{' '}
                 {desk?.connected ? <span className="text-ok">conectada</span> : <span className="text-amber-300">sin conectar</span>}</p>
-              <p className="mt-1 text-xs text-zinc-500">Añade ROBLOX VAULT a la configuración de la app de Claude sin tocar tus otros servidores (guarda copia). Después cierra la app de Claude del todo y ábrela.</p>
+              <p className="mt-1 text-xs text-zinc-500">Importante: primero cierra Claude del todo (clic derecho en su icono junto al reloj → Salir). Si Claude está abierto, al guardar sus ajustes borra este cambio. Luego presiona el botón y abre Claude.</p>
               <button className="btn-primary mt-2" disabled={connecting} onClick={connectDesktop}><PlugZap size={14} />{connecting ? 'Conectando…' : desk?.connected ? 'Volver a conectar' : 'Conectar con la app de Claude'}</button>
             </div>
             <div className="mt-3 rounded-xl bg-panel/60 p-3">
